@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Học HTML - Lộ trình ziczac</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #131f24;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+      color: #ffffff;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-bar {
+      height: clamp(56px, 8vh, 72px);
+      padding: 0 clamp(12px, 3vw, 20px);
+      background-color: #131f24;
+      border-bottom: 3px solid #2b3b43;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(13px, 2.4vw, 16px);
+      font-weight: bold;
+      color: #e6f1f5;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .stat-icon {
+      font-size: clamp(18px, 3.5vw, 24px);
+      line-height: 1;
+    }
+
+    .home-path {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: clamp(22px, 4.5vh, 34px) 16px 40px;
+    }
+
+    .path-connector {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .connector-line {
+      stroke: #2b3b43;
+      stroke-width: 5;
+      stroke-linecap: round;
+      transition: stroke 0.25s ease;
+    }
+
+    .connector-line.unlocked {
+      stroke: #46a302;
+    }
+
+    .node-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: clamp(28px, 5vh, 42px);
+      z-index: 1;
+    }
+
+    .node-wrapper[data-shift="right"] .lesson-node {
+      transform: translateX(clamp(36px, 11vw, 64px));
+    }
+
+    .node-wrapper[data-shift="left"] .lesson-node {
+      transform: translateX(calc(clamp(36px, 11vw, 64px) * -1));
+    }
+
+    .node-wrapper[data-shift="center"] .lesson-node {
+      transform: translateX(0);
+    }
+
+    .lesson-node {
+      position: relative;
+      width: clamp(74px, 17vw, 90px);
+      height: clamp(74px, 17vw, 90px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lesson-node.locked .lesson-btn {
+      background-color: #2b3b43;
+      box-shadow: 0 5px 0 #1e2a30;
+      cursor: not-allowed;
+    }
+
+    .lesson-node.locked .ring-svg {
+      animation: none;
+      opacity: 0.4;
+    }
+
+    .ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      pointer-events: none;
+      animation: pulseRing 2.2s infinite ease-in-out;
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: #2b3b43;
+      stroke-width: 6;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: #58cc02;
+      stroke-width: 6;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s ease;
+    }
+
+    .lesson-btn {
+      position: relative;
+      width: clamp(52px, 12vw, 64px);
+      height: clamp(52px, 12vw, 64px);
+      border-radius: 50%;
+      border: none;
+      background-color: #58cc02;
+      box-shadow: 0 5px 0 #46a302;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .lesson-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #46a302;
+    }
+
+    .star-icon,
+    .check-icon {
+      width: clamp(24px, 5.5vw, 30px);
+      height: clamp(24px, 5.5vw, 30px);
+    }
+
+    .star-icon {
+      fill: #ffffff;
+    }
+
+    .check-icon {
+      display: none;
+      fill: none;
+      stroke: #ffffff;
+      stroke-width: 3.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .lesson-node.completed .star-icon {
+      display: none;
+    }
+
+    .lesson-node.completed .check-icon {
+      display: block;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% {
+        filter: drop-shadow(0 0 0 rgba(88, 204, 2, 0));
+      }
+      50% {
+        filter: drop-shadow(0 0 6px rgba(88, 204, 2, 0.35));
+      }
+    }
+
+    .node-popover {
+      display: none;
+      width: clamp(230px, 65vw, 290px);
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background-color: #1c2c34;
+      border: 2px solid #2b3b43;
+      border-bottom-width: 4px;
+      flex-direction: column;
+      gap: 10px;
+      text-align: center;
+      z-index: 10;
+      animation: popFade 0.18s ease;
+    }
+
+    .node-popover.open {
+      display: flex;
+    }
+
+    .popover-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffffff;
+    }
+
+    .popover-sub {
+      font-size: 13px;
+      color: #8fa2ab;
+    }
+
+    .pop-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .pop-btn.primary {
+      background-color: #58cc02;
+      box-shadow: 0 4px 0 #46a302;
+      color: #ffffff;
+    }
+
+    .pop-btn.primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #46a302;
+    }
+
+    .pop-btn.legendary {
+      background-color: #ce82ff;
+      box-shadow: 0 4px 0 #a55eea;
+      color: #ffffff;
+    }
+
+    .pop-btn.legendary:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #a55eea;
+    }
+
+    @keyframes popFade {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .lesson-modal {
+      position: absolute;
+      inset: 0;
+      background-color: #131f24;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(16px, 4vw, 24px);
+      gap: 12px;
+    }
+
+    .lesson-modal.open {
+      display: flex;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: #778890;
+      font-size: 26px;
+      font-weight: bold;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: center;
+      gap: 12px;
+      padding: 8px 0;
+      color: #d6e4ea;
+    }
+
+    .finish-lesson-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background-color: #58cc02;
+      box-shadow: 0 4px 0 #46a302;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .finish-lesson-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #46a302;
+    }
+
+    .bottom-nav {
+      position: relative;
+      --nav-padding: clamp(10px, 2.5vw, 18px);
+      height: clamp(72px, 10vh, 92px);
+      padding: 0 var(--nav-padding);
+      background-color: #131f24;
+      border-top: 3px solid #2b3b43;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .active-box {
+      position: absolute;
+      left: var(--nav-padding);
+      width: calc((100% - (var(--nav-padding) * 2)) / 4);
+      height: clamp(40px, 7.5vh, 55px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .active-box::before {
+      content: "";
+      width: clamp(45px, 14vw, 68px);
+      height: 100%;
+      border: 2px solid #1bb179;
+      background-color: rgba(73, 192, 248, 0.14);
+      border-radius: clamp(12px, 2.5vw, 18px);
+    }
+
+    .nav-btn {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      flex: 1;
+      height: clamp(45px, 6.5vh, 60px);
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      z-index: 1;
+    }
+
+    .nav-icon {
+      font-size: clamp(15px, 4vw, 20px);
+      line-height: 1;
+      transition: transform 0.2s;
+    }
+
+    .nav-btn.active .nav-icon {
+      transform: scale(1.08);
+    }
+
+    .nav-text {
+      font-size: clamp(9px, 1.8vw, 12px);
+      font-weight: bold;
+      color: #778890;
+    }
+
+    .nav-btn.active .nav-text {
+      color: #49c0f8;
+    }
+
+    .theory-card {
+      width: 100%;
+      background-color: #1c2c34;
+      border: 2px solid #2b3b43;
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .theory-card h4 {
+      color: #49c0f8;
+      font-size: 15px;
+    }
+
+    .theory-card p {
+      color: #d6e4ea;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .option-btn.selected {
+      border-color: #49c0f8 !important;
+      background-color: rgba(73, 192, 248, 0.14) !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <section class="screen active" id="screen-0">
+      <header class="top-bar">
+        <div class="stat-item">
+          <span class="stat-icon">🪙</span>
+          <span id="gold-value">100</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-icon">⚡</span>
+          <span id="energy-value">5/5</span>
+        </div>
+      </header>
+
+      <div class="home-path" id="home-path" onclick="closePopoverOutside(event)">
+        <svg class="path-connector" id="path-connector"></svg>
+
+        <div class="node-wrapper" data-shift="center">
+          <div class="lesson-node" id="lesson-node-1">
+            <svg class="ring-svg" viewBox="0 0 100 100">
+              <circle class="ring-track" cx="50" cy="50" r="44"></circle>
+              <circle class="ring-progress" id="ring-progress-1" cx="50" cy="50" r="44"></circle>
+            </svg>
+            <button class="lesson-btn" onclick="toggleNodeMenu(event, 1)">
+              <svg class="star-icon" viewBox="0 0 24 24">
+                <path d="M12 2l2.9 6.1L22 9.2l-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 7.1-1.1L12 2z" />
+              </svg>
+              <svg class="check-icon" viewBox="0 0 24 24">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+          </div>
+          <div class="node-popover" id="popover-1">
+            <div class="popover-title" id="popover-title-1">Khái niệm cơ bản</div>
+            <div class="popover-sub" id="popover-sub-1"></div>
+            <div id="popover-actions-1">
+              <button class="pop-btn primary" onclick="openLesson(1, 'normal')">Làm bài</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="node-wrapper" data-shift="right">
+          <div class="lesson-node locked" id="lesson-node-2">
+            <svg class="ring-svg" viewBox="0 0 100 100">
+              <circle class="ring-track" cx="50" cy="50" r="44"></circle>
+              <circle class="ring-progress" id="ring-progress-2" cx="50" cy="50" r="44"></circle>
+            </svg>
+            <button class="lesson-btn" onclick="toggleNodeMenu(event, 2)">
+              <svg class="star-icon" viewBox="0 0 24 24">
+                <path d="M12 2l2.9 6.1L22 9.2l-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 7.1-1.1L12 2z" />
+              </svg>
+              <svg class="check-icon" viewBox="0 0 24 24">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+          </div>
+          <div class="node-popover" id="popover-2">
+            <div class="popover-title" id="popover-title-2">Cấu trúc thẻ</div>
+            <div class="popover-sub" id="popover-sub-2">Hoàn thành phần trước để mở</div>
+            <div id="popover-actions-2"></div>
+          </div>
+        </div>
+
+        <div class="node-wrapper" data-shift="left">
+          <div class="lesson-node locked" id="lesson-node-3">
+            <svg class="ring-svg" viewBox="0 0 100 100">
+              <circle class="ring-track" cx="50" cy="50" r="44"></circle>
+              <circle class="ring-progress" id="ring-progress-3" cx="50" cy="50" r="44"></circle>
+            </svg>
+            <button class="lesson-btn" onclick="toggleNodeMenu(event, 3)">
+              <svg class="star-icon" viewBox="0 0 24 24">
+                <path d="M12 2l2.9 6.1L22 9.2l-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 7.1-1.1L12 2z" />
+              </svg>
+              <svg class="check-icon" viewBox="0 0 24 24">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+          </div>
+          <div class="node-popover" id="popover-3">
+            <div class="popover-title" id="popover-title-3">Định dạng văn bản</div>
+            <div class="popover-sub" id="popover-sub-3">Hoàn thành phần trước để mở</div>
+            <div id="popover-actions-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-1"></section>
+    <section class="screen" id="screen-2"></section>
+    <section class="screen" id="screen-3"></section>
+
+    <nav class="bottom-nav">
+      <div class="active-box" id="active-box"></div>
+      <button class="nav-btn active" onclick="selectTab(0)">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-text">Home</span>
+      </button>
+      <button class="nav-btn" onclick="selectTab(1)">
+        <span class="nav-icon">📖</span>
+        <span class="nav-text">Book</span>
+      </button>
+      <button class="nav-btn" onclick="selectTab(2)">
+        <span class="nav-icon">💎</span>
+        <span class="nav-text">Premium</span>
+      </button>
+      <button class="nav-btn" onclick="selectTab(3)">
+        <span class="nav-icon">🪙</span>
+        <span class="nav-text">Gem</span>
+      </button>
+    </nav>
+
+    <div class="lesson-modal" id="lesson-modal">
+      <div class="modal-top">
+        <button class="close-btn" onclick="closeLesson()">✕</button>
+        <span id="lesson-step-title" style="font-weight: bold; color: #8fa2ab;">Khái niệm cơ bản</span>
+        <span></span>
+      </div>
+
+      <div class="modal-body" id="modal-body">
+        <div id="question-text" style="font-size: 17px; font-weight: bold;"></div>
+        <div id="options-list" style="width: 100%; display: flex; flex-direction: column; gap: 10px;"></div>
+        <div id="explain-text" style="font-size: 13px; color: #8fa2ab; min-height: 18px;"></div>
+      </div>
+
+      <button class="finish-lesson-btn" id="lesson-action-btn" onclick="handleLessonAction()">Tiếp tục</button>
+    </div>
+  </div>
+
+  <script src="lesson-data.js"></script>
+  <script>
+    const buttons = document.querySelectorAll(".nav-btn");
+    const screens = document.querySelectorAll(".screen");
+    const activeBox = document.getElementById("active-box");
+
+    // 1. Chuyển tab dưới cùng
+    function selectTab(index) {
+      buttons.forEach((btn) => btn.classList.remove("active"));
+      buttons[index].classList.add("active");
+
+      screens.forEach((scr) => scr.classList.remove("active"));
+      screens[index].classList.add("active");
+
+      activeBox.style.transform = `translateX(${index * 100}%)`;
+      document.querySelectorAll(".node-popover").forEach((p) => p.classList.remove("open"));
+    }
+
+    const radius = 44;
+    const circumference = 2 * Math.PI * radius;
+
+    // Mỗi phần có total: 4 bài; bài 1 là "Khái niệm", bài 2 để tên chờ bạn sửa sau
+    const nodes = {
+      1: { title: "Khái niệm cơ bản", done: 0, total: 4, unlocked: true },
+      2: { title: "Cấu trúc thẻ", done: 0, total: 4, unlocked: false },
+      3: { title: "Định dạng văn bản", done: 0, total: 4, unlocked: false }
+    };
+
+    let activeNodeId = 1;
+    let currentMode = "normal";
+    let activeLessonData = null;
+    let sessionQuestions = [];
+    let currentQuestionIndex = 0;
+    let lessonStep = "theory"; // 'theory' | 'quiz' | 'feedback'
+    let selectedOptionIndex = null;
+    let isCurrentAnswerCorrect = false;
+    let wrongCount = 0;
+    let answeredQuestions = [];
+
+    const homePath = document.getElementById("home-path");
+    const pathConnector = document.getElementById("path-connector");
+    const lessonModal = document.getElementById("lesson-modal");
+    const lessonStepTitle = document.getElementById("lesson-step-title");
+    const lessonActionBtn = document.getElementById("lesson-action-btn");
+
+    // =========================================================================
+    // KHU VỰC TEST NHANH BÀI 1 -> BÀI 2
+    // Bạn chỉ cần đặt TEST_COMPLETE_LESSON_1 = true rồi tải lại trang (hoặc gọi
+    // finishLesson1AndAdvanceToLesson2()) để giả lập vừa làm xong bài 1 và chuyển sang bài 2.
+    // =========================================================================
+    const TEST_CONFIG = {
+      completeLesson1AndGoToLesson2: true
+    };
+
+    function finishLesson1AndAdvanceToLesson2() {
+      const node1 = nodes[1];
+      if (!node1) return;
+      if (node1.done < 1) {
+        node1.done = 1;
+      }
+      updateNodeUI(1);
+      requestAnimationFrame(drawConnectorLines);
+
+      const nextLesson =
+        typeof window.getLessonContent === "function"
+          ? window.getLessonContent(1, "normal", node1.done + 1)
+          : null;
+      const nextTitle = nextLesson?.title || "Bài 2";
+      alert(`Đã xong bài 1! Chuyển sang: ${nextTitle}`);
+    }
+
+    // 2. Xáo trộn mảng (dùng để random câu hỏi & đáp án)
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 3. Luôn đảo vị trí các đáp án trong 1 câu hỏi và cập nhật lại answerIndex
+    function shuffleQuestionOptions(q) {
+      if (!Array.isArray(q.options) || !q.options.length) return q;
+      const indexed = q.options.map((text, idx) => ({
+        text,
+        isCorrect: idx === q.answerIndex
+      }));
+      const mixed = shuffleArray(indexed);
+      return {
+        ...q,
+        options: mixed.map((item) => item.text),
+        answerIndex: mixed.findIndex((item) => item.isCorrect)
+      };
+    }
+
+    // 4. Tạo bộ câu hỏi random nhưng đảm bảo mỗi topic (ý kiến thức) có ít nhất 1 câu
+    function buildLessonQuestions(lesson) {
+      const pool = Array.isArray(lesson?.questions) ? lesson.questions : [];
+      if (!pool.length) return [];
+
+      const minCount = lesson.questionCountMin ?? 10;
+      const maxCount = lesson.questionCountMax ?? 15;
+      const targetCount = Math.min(
+        pool.length,
+        Math.floor(Math.random() * (maxCount - minCount + 1)) + minCount
+      );
+
+      const byTopic = new Map();
+      pool.forEach((q, idx) => {
+        const key = q.topic || `__item_${idx}`;
+        if (!byTopic.has(key)) byTopic.set(key, []);
+        byTopic.get(key).push(q);
+      });
+
+      const picked = [];
+      const used = new Set();
+
+      byTopic.forEach((list) => {
+        if (picked.length >= targetCount) return;
+        const chosen = shuffleArray(list)[0];
+        picked.push(chosen);
+        used.add(chosen);
+      });
+
+      const remaining = shuffleArray(pool.filter((q) => !used.has(q)));
+      for (const q of remaining) {
+        if (picked.length >= targetCount) break;
+        picked.push(q);
+        used.add(q);
+      }
+
+      return shuffleArray(picked).map(shuffleQuestionOptions);
+    }
+
+    // 5. Vẽ đường nối giữa các ngôi sao
+    function drawConnectorLines() {
+      if (!homePath || !pathConnector) return;
+
+      const pathRect = homePath.getBoundingClientRect();
+      pathConnector.setAttribute("viewBox", `0 0 ${pathRect.width} ${pathRect.height}`);
+      pathConnector.innerHTML = "";
+
+      const ids = Object.keys(nodes).map(Number).sort((a, b) => a - b);
+
+      for (let i = 0; i < ids.length - 1; i++) {
+        const currId = ids[i];
+        const nextId = ids[i + 1];
+
+        const currNode = document.getElementById(`lesson-node-${currId}`);
+        const nextNode = document.getElementById(`lesson-node-${nextId}`);
+        if (!currNode || !nextNode) continue;
+
+        const r1 = currNode.getBoundingClientRect();
+        const r2 = nextNode.getBoundingClientRect();
+
+        const x1 = r1.left + r1.width / 2 - pathRect.left;
+        const y1 = r1.top + r1.height / 2 - pathRect.top;
+        const x2 = r2.left + r2.width / 2 - pathRect.left;
+        const y2 = r2.top + r2.height / 2 - pathRect.top;
+
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x1);
+        line.setAttribute("y1", y1);
+        line.setAttribute("x2", x2);
+        line.setAttribute("y2", y2);
+        line.setAttribute("class", nodes[nextId].unlocked ? "connector-line unlocked" : "connector-line");
+
+        pathConnector.appendChild(line);
+      }
+    }
+
+    // 6. Cập nhật vòng tròn tiến độ và nội dung banner của từng ngôi sao
+    function updateNodeUI(id) {
+      const data = nodes[id];
+      const nodeEl = document.getElementById(`lesson-node-${id}`);
+      const ringEl = document.getElementById(`ring-progress-${id}`);
+      const titleEl = document.getElementById(`popover-title-${id}`);
+      const subEl = document.getElementById(`popover-sub-${id}`);
+      const actionsEl = document.getElementById(`popover-actions-${id}`);
+
+      if (!nodeEl || !ringEl || !subEl || !actionsEl) return;
+
+      if (titleEl) {
+        titleEl.textContent = data.title;
+      }
+
+      ringEl.style.strokeDasharray = circumference;
+      const ratio = data.done / data.total;
+      ringEl.style.strokeDashoffset = circumference * (1 - ratio);
+
+      if (data.unlocked) {
+        nodeEl.classList.remove("locked");
+      } else {
+        nodeEl.classList.add("locked");
+        subEl.textContent = "Hoàn thành phần trước để mở";
+        actionsEl.innerHTML = "";
+        return;
+      }
+
+      if (data.done >= data.total) {
+        nodeEl.classList.add("completed");
+        subEl.textContent = "";
+        actionsEl.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button class="pop-btn primary" onclick="openLesson(${id}, 'review')">Ôn tập</button>
+            <button class="pop-btn legendary" onclick="openLesson(${id}, 'hard')">Nâng cao</button>
+          </div>
+        `;
+      } else {
+        nodeEl.classList.remove("completed");
+        const nextIndex = data.done + 1;
+        const nextLesson =
+          typeof window.getLessonContent === "function"
+            ? window.getLessonContent(id, "normal", nextIndex)
+            : null;
+        subEl.textContent = nextLesson?.title || "";
+        actionsEl.innerHTML = `
+          <button class="pop-btn primary" onclick="openLesson(${id}, 'normal')">Làm bài</button>
+        `;
+      }
+    }
+
+    // 7. Mở/đóng banner khi bấm vào ngôi sao
+    function toggleNodeMenu(event, id) {
+      event.stopPropagation();
+      if (!nodes[id] || !nodes[id].unlocked) return;
+
+      const targetPop = document.getElementById(`popover-${id}`);
+      const isOpen = targetPop.classList.contains("open");
+
+      document.querySelectorAll(".node-popover").forEach((p) => p.classList.remove("open"));
+      if (!isOpen) {
+        targetPop.classList.add("open");
+      }
+
+      requestAnimationFrame(drawConnectorLines);
+    }
+
+    // 8. Đóng banner khi bấm ra ngoài
+    function closePopoverOutside(event) {
+      if (!event.target.closest(".node-wrapper")) {
+        document.querySelectorAll(".node-popover").forEach((p) => p.classList.remove("open"));
+        requestAnimationFrame(drawConnectorLines);
+      }
+    }
+
+    // 9. Hiển thị các thẻ khái niệm (lý thuyết)
+    function renderTheory() {
+      const questionText = document.getElementById("question-text");
+      const optionsList = document.getElementById("options-list");
+      const explainText = document.getElementById("explain-text");
+
+      questionText.textContent = "";
+      explainText.textContent = "";
+      optionsList.innerHTML = "";
+
+      const theoryItems = activeLessonData?.theory;
+      if (!Array.isArray(theoryItems) || !theoryItems.length) {
+        lessonActionBtn.textContent = "Bắt đầu làm bài";
+        return;
+      }
+
+      theoryItems.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "theory-card";
+        card.innerHTML = `<h4>${item.heading}</h4><p>${item.text}</p>`;
+        optionsList.appendChild(card);
+      });
+
+      lessonActionBtn.textContent = "Bắt đầu làm bài";
+    }
+
+    // 10. Hiển thị câu hỏi hiện tại (chưa chấm điểm ngay khi bấm chọn)
+    function renderQuestion() {
+      const questionText = document.getElementById("question-text");
+      const optionsList = document.getElementById("options-list");
+      const explainText = document.getElementById("explain-text");
+
+      selectedOptionIndex = null;
+      isCurrentAnswerCorrect = false;
+
+      if (!sessionQuestions.length) {
+        lessonStep = "quiz";
+        questionText.textContent = "";
+        optionsList.innerHTML = "";
+        explainText.textContent = "";
+        lessonActionBtn.textContent = "Hoàn thành bài học";
+        return;
+      }
+
+      const q = sessionQuestions[currentQuestionIndex];
+      questionText.textContent = `Câu ${currentQuestionIndex + 1}/${sessionQuestions.length}: ${q.question}`;
+      explainText.textContent = "";
+      explainText.style.color = "#8fa2ab";
+      optionsList.innerHTML = "";
+
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "pop-btn option-btn";
+        btn.style.backgroundColor = "#1c2c34";
+        btn.style.border = "2px solid #2b3b43";
+        btn.style.color = "#ffffff";
+        btn.style.textTransform = "none";
+        btn.textContent = opt;
+
+        btn.onclick = () => {
+          if (lessonStep === "feedback") return;
+          selectedOptionIndex = idx;
+          optionsList.querySelectorAll(".option-btn").forEach((b) => {
+            b.classList.remove("selected");
+          });
+          btn.classList.add("selected");
+          explainText.style.color = "#8fa2ab";
+          explainText.textContent = "Đã chọn đáp án. Bấm Tiếp tục để kiểm tra.";
+        };
+
+        optionsList.appendChild(btn);
+      });
+
+      lessonActionBtn.textContent = "Tiếp tục";
+    }
+
+    // 11. Hiện kết quả đúng/sai sau khi người dùng bấm Tiếp tục (sai thì tính sai, không cho làm lại)
+    function showAnswerFeedback() {
+      const explainText = document.getElementById("explain-text");
+      const optionBtns = document.querySelectorAll("#options-list .option-btn");
+      const q = sessionQuestions[currentQuestionIndex];
+      if (!q) return;
+
+      lessonStep = "feedback";
+      isCurrentAnswerCorrect = selectedOptionIndex === q.answerIndex;
+
+      if (!isCurrentAnswerCorrect) {
+        wrongCount += 1;
+      }
+
+      answeredQuestions[currentQuestionIndex] = {
+        question: q.question,
+        selectedIndex: selectedOptionIndex,
+        correctIndex: q.answerIndex,
+        isCorrect: isCurrentAnswerCorrect
+      };
+
+      optionBtns.forEach((b, idx) => {
+        b.disabled = true;
+        b.style.borderColor = "#2b3b43";
+        if (idx === q.answerIndex) {
+          b.style.borderColor = "#58cc02";
+        } else if (idx === selectedOptionIndex && !isCurrentAnswerCorrect) {
+          b.style.borderColor = "#ff4b4b";
+        }
+      });
+
+      if (isCurrentAnswerCorrect) {
+        explainText.style.color = "#58cc02";
+        explainText.textContent = q.explain || "Chính xác!";
+      } else {
+        explainText.style.color = "#ff7675";
+        explainText.textContent = (q.explain ? `${q.explain} ` : "") + "(Đã tính là câu sai, không làm lại câu này.)";
+      }
+
+      const isLast = currentQuestionIndex >= sessionQuestions.length - 1;
+      lessonActionBtn.textContent = isLast ? "Hoàn thành bài học" : "Câu tiếp theo";
+    }
+
+    // 12. Điều khiển nút chính bên dưới màn hình học tập
+    function handleLessonAction() {
+      if (lessonStep === "theory") {
+        lessonStep = "quiz";
+        currentQuestionIndex = 0;
+        renderQuestion();
+        return;
+      }
+
+      if (!sessionQuestions.length) {
+        finishCurrentLesson();
+        return;
+      }
+
+      if (lessonStep === "quiz") {
+        if (selectedOptionIndex === null) {
+          const explainText = document.getElementById("explain-text");
+          explainText.style.color = "#ff7675";
+          explainText.textContent = "Hãy chọn một đáp án trước khi bấm Tiếp tục.";
+          return;
+        }
+        showAnswerFeedback();
+        return;
+      }
+
+      if (lessonStep === "feedback") {
+        if (currentQuestionIndex < sessionQuestions.length - 1) {
+          currentQuestionIndex += 1;
+          lessonStep = "quiz";
+          renderQuestion();
+        } else {
+          finishCurrentLesson();
+        }
+      }
+    }
+
+    // 13. Mở bài học (lấy tiêu đề đầu tiên của ngôi sao cho màn hình dạy)
+    function openLesson(id, mode) {
+      activeNodeId = id;
+      currentMode = mode;
+      currentQuestionIndex = 0;
+      selectedOptionIndex = null;
+      isCurrentAnswerCorrect = false;
+      wrongCount = 0;
+      answeredQuestions = [];
+      const data = nodes[id];
+
+      const lessonIndex = mode === "normal" ? Math.min(data.done + 1, data.total) : 1;
+      activeLessonData =
+        typeof window.getLessonContent === "function"
+          ? window.getLessonContent(id, mode, lessonIndex)
+          : null;
+
+      sessionQuestions = buildLessonQuestions(activeLessonData);
+
+      // Tiêu đề trong màn hình dạy luôn là tiêu đề đầu tiên của ngôi sao (vd: Khái niệm cơ bản)
+      lessonStepTitle.textContent = data.title || "";
+
+      if (activeLessonData && Array.isArray(activeLessonData.theory) && activeLessonData.theory.length) {
+        lessonStep = "theory";
+        renderTheory();
+      } else {
+        lessonStep = "quiz";
+        renderQuestion();
+      }
+
+      document.querySelectorAll(".node-popover").forEach((p) => p.classList.remove("open"));
+      lessonModal.classList.add("open");
+    }
+
+    // 14. Đóng màn hình học tập
+    function closeLesson() {
+      lessonModal.classList.remove("open");
+      requestAnimationFrame(drawConnectorLines);
+    }
+
+    // 15. Hoàn thành bài học hiện tại và cập nhật tiến độ ngôi sao
+    function finishCurrentLesson() {
+      const data = nodes[activeNodeId];
+      const justFinishedLesson1 = activeNodeId === 1 && currentMode === "normal" && data.done === 0;
+
+      if (currentMode === "normal" && data.done < data.total) {
+        data.done += 1;
+        updateNodeUI(activeNodeId);
+
+        if (data.done >= data.total && nodes[activeNodeId + 1]) {
+          nodes[activeNodeId + 1].unlocked = true;
+          updateNodeUI(activeNodeId + 1);
+        }
+      }
+
+      closeLesson();
+
+      if (justFinishedLesson1) {
+        const nextLesson =
+          typeof window.getLessonContent === "function"
+            ? window.getLessonContent(1, "normal", 2)
+            : null;
+        const nextTitle = nextLesson?.title || "Bài 2";
+        alert(`Đã xong bài 1! Tiếp theo là: ${nextTitle}`);
+      }
+    }
+
+    updateNodeUI(1);
+    updateNodeUI(2);
+    updateNodeUI(3);
+    if (TEST_CONFIG.completeLesson1AndGoToLesson2) {
+      finishLesson1AndAdvanceToLesson2();
+    }
+    requestAnimationFrame(drawConnectorLines);
+    window.addEventListener("resize", () => requestAnimationFrame(drawConnectorLines));
+  </script>
+</body>
+</html>
